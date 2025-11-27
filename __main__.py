@@ -1,0 +1,68 @@
+import argparse
+from enum import Enum
+
+class States(Enum):
+    BYTES = 1
+
+
+class FileDetails:
+    def __init__(self, name):
+        self.name = name
+
+    exists = True
+    is_file = True
+    has_perm = True
+    byte_count = 0
+
+
+def main():
+    parser = argparse.ArgumentParser("wc", description="print newline, word, and byte counts for each file")
+    parser.add_argument("-c", "--bytes", action="store_true", help="print the byte counts")
+    parser.add_argument("FILE", type=str, nargs="*", help="With no FILE, or when FILE is -, read standard input")
+    args = parser.parse_args()
+
+    state = get_state(args)
+
+    for path in args.FILE:
+        details = get_file_details(path)
+        if not details.exists:
+            print(f"{parser.prog}: {path}: No such file or directory")
+            continue
+        elif not details.is_file:
+            print(f"{parser.prog}: {path}: Is a directory")
+            continue
+        elif not details.has_perm:
+            print(f"{parser.prog}: {path}: Permission denied")
+            continue
+        print_details(state, details, path)
+
+
+def get_file_details(path):
+    details = FileDetails(path)
+    try:
+        with open(path, "r") as file:
+            for line in file:
+                for char in line:
+                    details.byte_count += len(char.encode("utf-8")) # Bytes
+    except FileNotFoundError:
+        details.exists = False
+    except IsADirectoryError:
+        details.is_file = False
+    except PermissionError:
+        details.has_perm = False
+    return details
+
+
+def get_state(args):
+    state = int(args.bytes) * States.BYTES.value
+    return state
+
+
+def print_details(state, details, name=""):
+    seperator = "  "
+    state & States.BYTES.value and print(f"{details.byte_count:3}", end=seperator)
+    print(name)
+
+
+if __name__ == "__main__":
+    main()
