@@ -5,6 +5,7 @@ from sys import stdin
 
 class States(Enum):
     BYTES = 1
+    CHARS = 2
 
 
 class FileDetails:
@@ -15,15 +16,18 @@ class FileDetails:
     is_file = True
     has_perm = True
     byte_count = 0
+    char_count = 0
 
 
 class StdinDetails:
     byte_count = 0
+    char_count = 0
 
 
 def main():
-    parser = argparse.ArgumentParser("wc", description="print newline, word, and byte counts for each file")
+    parser = argparse.ArgumentParser("wc", description="print byte, character counts for each file")
     parser.add_argument("-c", "--bytes", action="store_true", help="print the byte counts")
+    parser.add_argument("-m", "--chars", action="store_true", help="print the character counts")
     parser.add_argument("FILE", type=str, nargs="*", help="With no FILE, or when FILE is -, read standard input")
     args = parser.parse_args()
     # Program state
@@ -59,6 +63,7 @@ def get_file_details(path):
             for line in file:
                 for char in line:
                     details.byte_count += len(char.encode("utf-8")) # Bytes
+                    details.char_count += 1 # Characters
     except FileNotFoundError:
         details.exists = False
     except IsADirectoryError:
@@ -73,18 +78,20 @@ def get_stdin_details():
     data = stdin.read()
     for line in data:
         for char in line:
-            details.byte_count += len(char.encode("utf-8"))
+            details.byte_count += len(char.encode("utf-8")) # Bytes
+            details.char_count += 1 # Characters
     return details
 
 
 def get_state(args):
-    state = int(args.bytes) * States.BYTES.value
+    state = int(args.bytes) * States.BYTES.value | int(args.bytes) * States.CHARS.value
     return state
 
 
 def print_details(state, details, name=""):
     seperator = "  "
     state & States.BYTES.value and print(f"{details.byte_count:3}", end=seperator)
+    state & States.CHARS.value and print(f"{details.char_count:3}", end=seperator)
     print(name)
 
 
