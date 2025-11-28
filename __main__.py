@@ -6,6 +6,7 @@ from sys import stdin
 class States(Enum):
     BYTES = 1
     CHARS = 2
+    WORDS = 4
 
 
 class FileDetails:
@@ -17,17 +18,20 @@ class FileDetails:
     has_perm = True
     byte_count = 0
     char_count = 0
+    word_count = 0
 
 
 class StdinDetails:
     byte_count = 0
     char_count = 0
+    word_count = 0
 
 
 def main():
     parser = argparse.ArgumentParser("wc", description="print byte, character counts for each file")
     parser.add_argument("-c", "--bytes", action="store_true", help="print the byte counts")
     parser.add_argument("-m", "--chars", action="store_true", help="print the character counts")
+    parser.add_argument("-w", "--words", action="store_true", help="print the word counts")
     parser.add_argument("FILE", type=str, nargs="*", help="With no FILE, or when FILE is -, read standard input")
     args = parser.parse_args()
     # Program state
@@ -61,9 +65,18 @@ def get_file_details(path):
     try:
         with open(path, "r") as file:
             for line in file:
+                is_word = False
                 for char in line:
+                    if char.isspace(): # Word seperators
+                        if is_word:
+                            details.word_count += 1
+                            is_word = False
+                    else:
+                        is_word = True 
                     details.byte_count += len(char.encode("utf-8")) # Bytes
                     details.char_count += 1 # Characters
+            if is_word:
+                details.word_count += 1
     except FileNotFoundError:
         details.exists = False
     except IsADirectoryError:
@@ -76,15 +89,25 @@ def get_file_details(path):
 def get_stdin_details():
     details = StdinDetails()
     data = stdin.read()
-    for line in data:
-        for char in line:
-            details.byte_count += len(char.encode("utf-8")) # Bytes
-            details.char_count += 1 # Characters
+    is_word = False
+    for char in data:
+        if char.isspace(): # Word seperators
+            if is_word:
+                details.word_count += 1
+                is_word = False
+        else:
+            is_word = True 
+        details.byte_count += len(char.encode("utf-8")) # Bytes
+        details.char_count += 1 # Characters
+    if is_word:
+        details.word_count += 1
     return details
 
 
 def get_state(args):
-    state = int(args.bytes) * States.BYTES.value | int(args.bytes) * States.CHARS.value
+    state = (int(args.bytes) * States.BYTES.value 
+    | int(args.bytes) * States.CHARS.value
+    | int(args.words) * States.WORDS.value)
     return state
 
 
@@ -92,6 +115,7 @@ def print_details(state, details, name=""):
     seperator = "  "
     state & States.BYTES.value and print(f"{details.byte_count:3}", end=seperator)
     state & States.CHARS.value and print(f"{details.char_count:3}", end=seperator)
+    state & States.WORDS.value and print(f"{details.word_count:3}", end=seperator)
     print(name)
 
 
