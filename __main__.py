@@ -7,6 +7,7 @@ class States(Enum):
     BYTES = 1
     CHARS = 2
     WORDS = 4
+    LINES = 8
 
 
 class FileDetails:
@@ -19,12 +20,14 @@ class FileDetails:
     byte_count = 0
     char_count = 0
     word_count = 0
+    line_count = 0
 
 
 class StdinDetails:
     byte_count = 0
     char_count = 0
     word_count = 0
+    line_count = 0
 
 
 def main():
@@ -32,6 +35,7 @@ def main():
     parser.add_argument("-c", "--bytes", action="store_true", help="print the byte counts")
     parser.add_argument("-m", "--chars", action="store_true", help="print the character counts")
     parser.add_argument("-w", "--words", action="store_true", help="print the word counts")
+    parser.add_argument("-l", "--lines", action="store_true", help="print the line counts")
     parser.add_argument("FILE", type=str, nargs="*", help="With no FILE, or when FILE is -, read standard input")
     args = parser.parse_args()
     # Program state
@@ -68,6 +72,8 @@ def get_file_details(path):
                 is_word = False
                 for char in line:
                     if char.isspace(): # Word seperators
+                        if char == "\n":
+                            details.line_count += 1
                         if is_word:
                             details.word_count += 1
                             is_word = False
@@ -92,6 +98,8 @@ def get_stdin_details():
     is_word = False
     for char in data:
         if char.isspace(): # Word seperators
+            if char == "\n":
+                details.line_count += 1
             if is_word:
                 details.word_count += 1
                 is_word = False
@@ -107,8 +115,9 @@ def get_stdin_details():
 def get_state(args):
     state = (int(args.bytes) * States.BYTES.value 
     | int(args.bytes) * States.CHARS.value
-    | int(args.words) * States.WORDS.value)
-    return state
+    | int(args.words) * States.WORDS.value
+    | int(args.lines) * States.LINES.value)
+    return state or States.CHARS.value | States.WORDS.value | States.LINES.value
 
 
 def print_details(state, details, name=""):
@@ -116,6 +125,7 @@ def print_details(state, details, name=""):
     state & States.BYTES.value and print(f"{details.byte_count:3}", end=seperator)
     state & States.CHARS.value and print(f"{details.char_count:3}", end=seperator)
     state & States.WORDS.value and print(f"{details.word_count:3}", end=seperator)
+    state & States.LINES.value and print(f"{details.line_count:3}", end=seperator)
     print(name)
 
 
